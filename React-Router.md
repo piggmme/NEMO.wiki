@@ -170,4 +170,127 @@ v6 이후로는 **정렬과 상관없이 가장 직관적으로 경로가 매칭
 
 - pathname : URL과 일치하는 일부
 - params : 동적 세그먼트
-- 
+
+예를 들어 `/teams/firebirds` URL는 다음과 같은 route 분기를 가지게 됩니다.
+```js
+<Routes>
+  <Route path="/" element={<App />}>
+    <Route path="teams" element={<Teams />}>
+      <Route path=":teamId" element={<Team />} />
+    </Route>
+  </Route>
+</Routes>
+```
+
+> 리액트 라우터는 해당 route분기에 대해 아래와 같은 matches 배열을 생성합니다.
+따라서 route 중첩에 매칭된 UI 중첩을 렌더링할 수 있습니다.
+```js
+[
+  {
+    pathname: "/",
+    params: null,
+    route: {
+      element: <App />,
+      path: "/",
+    },
+  },
+  {
+    pathname: "/teams",
+    params: null,
+    route: {
+      element: <Teams />,
+      path: "teams",
+    },
+  },
+  {
+    pathname: "/teams/firebirds",
+    params: {
+      teamId: "firebirds",
+    },
+    route: {
+      element: <Team />,
+      path: ":teamId",
+    },
+  },
+];
+```
+
+### 중첩 UI 렌더링
+
+위에서 예를 들었던 `/teams/firebirds` 에 대한 렌더 트리는 다음과 같습니다.
+```js
+<App>
+  <Teams>
+    <Team />
+  </Teams>
+</App>
+```
+부모 경로 요소안에 매칭된 자식 요소들은 정말 강력한 추상화입니다.
+> 이런 중첩 UI 렌더링을 통해서 basicLayout 을 생성하고 내부의 요소들만 경로에 따라 갈아 끼울 수 있습니다. 이에 대한 설명은 Layout Routes 에서 진행하겠습니다.
+
+### `<Outlet />`
+
+중첩 요소 트리는 자동으로 생성되는 것은 아니고, `<Outlet />` 요소에 의해 중첩 요소가 렌더링 됩니다.
+
+```js
+function App() {
+  return (
+    <div>
+      <GlobalNav />
+      <Outlet />
+      <GlobalFooter />
+    </div>
+  );
+}
+```
+
+App 에서 `<Outlet />` 에는 중첩 트리에서 중첩된 하위 요소가 매칭됩니다. 따라서 위의 예제에 따르면 `<Outlet />`에 `<Teams>`가 매칭됩니다.
+
+### `index`
+
+중첩 라우팅에서 매칭되지 않는 경우의 기본값을 `index`로 설정할 수 있습니다.
+
+```js
+<Route path="teams" element={<Teams />}>
+  <Route path=":teamId" element={<Team />} />
+  <Route path="new" element={<NewTeamForm />} />
+  <Route index element={<LeagueStandings />} />
+</Route>
+```
+
+위의 중첩 경로에서 URL `/teams` 의 경우엔 기본값 `index`에 매칭됩니다. 따라서 다음과 같이 렌더링 됩니다.
+
+```js
+<App>
+  <Teams>
+    <LeagueStandings />
+  </Teams>
+</App>
+```
+
+### Layout Routes
+
+`index`도 `path`도 없는 `<Route>`의 경우엔 레이아웃 라우트를 의미합니다.
+
+예를 들어 URL이 `/privacy` 인 경우엔 하단의 중첩 라우터에 매칭됩니다.
+
+```js
+<Routes>
+  <Route path="/" element={<App />}>
+  </Route>
+  <Route element={<PageLayout />}>
+    <Route path="/privacy" element={<Privacy />} />
+  </Route>
+</Routes>
+```
+
+이는 렌더 트리로 표현하면 다음과 같습니다.
+```js
+<App>
+  <PageLayout>
+    <Privacy />
+  </PageLayout>
+</App>
+```
+
+
