@@ -94,4 +94,80 @@ key는 위치 기반 스크롤 관리, 클라이언트 데이터 캐싱 등에 �
 
 ## location을 매칭하는 방법
 
+첫 렌더링 이후, 히스토리 스택이 변경되면 리액트 라우터는 `location`을 route config와 매칭시켜 렌더링합니다.
 
+### Routes 정의 하기
+
+`<Routes>` 컴포넌트는 하단과 같은 중첩 관계를 가지고 트리 형태의 `routes` 객체를 형성합니다.
+
+```js
+<Routes>
+  <Route path="/" element={<App />}>
+    <Route index element={<Home />} />
+    <Route path="teams" element={<Teams />}>
+      <Route path=":teamId" element={<Team />} />
+      <Route path=":teamId/edit" element={<EditTeam />} />
+      <Route path="new" element={<NewTeamForm />} />
+      <Route index element={<LeagueStandings />} />
+    </Route>
+  </Route>
+  <Route element={<PageLayout />}>
+    <Route path="/privacy" element={<Privacy />} />
+    <Route path="/tos" element={<Tos />} />
+  </Route>
+  <Route path="contact-us" element={<Contact />} />
+</Routes>
+```
+
+`<Routes>` 대신에 `useRoutes(routerGoHere)` 훅을 사용할 수도 있습니다.
+
+### 동적 라우팅
+
+`:teamId` 세그먼트는 path 규칙에서 동적 세그먼트(동적 라우팅)라고 불립니다.
+`/teams/123` 과 `/teams/cupcakes` 는 둘 다 `/teams/:teamId` 에 매칭됩니다.
+
+### Ranking Routes
+
+위에서 정의한 route config 에서 하단과 같은 path 패턴이 생깁니다. 
+
+```js
+[
+  "/",
+  "/teams",
+  "/teams/:teamId",
+  "/teams/:teamId/edit",
+  "/teams/new",
+  "/privacy",
+  "/tos",
+  "/contact-us",
+];
+```
+
+여기서 `/teams/new` 는 `/teams/:teamId` 와 `/teams/new` 둘 다에 매칭됩니다.
+
+> v6 이전에서는 routes를 우리가 예상하는 결과를 반환하기 위해 완벽하게 정렬되었어야 했는데, 
+v6 이후로는 **정렬과 상관없이 가장 직관적으로 경로가 매칭되도록 더욱 개선되었습니다**.
+
+따라서 `/teams/new`에는 `/teams/new` 가 매칭됩니다.
+
+### Route 매칭
+
+경로가 URL과 일치하면 match 객체로 표현됩니다.
+`<Route path=":teamId" element={<Team/>}/>` 의 match 객체는 다음과 같습니다.
+
+```js
+{
+  pathname: "/teams/firebirds",
+  params: {
+    teamId: "firebirds"
+  },
+  route: {
+    element: <Team />,
+    path: ":teamId"
+  }
+}
+```
+
+- pathname : URL과 일치하는 일부
+- params : 동적 세그먼트
+- 
